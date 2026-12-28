@@ -1,0 +1,9 @@
+# 与本机实测通过的版本一致（Linux / Python 3.12）
+fastapi==0.116.0
+uvicorn[standard]==0.40.0
+python-multipart==0.0.20
+openpyxl==3.1.5
+reportlab==4.4.1
+pillow==10.4.0
+httpx==0.28.1
+pytest==9.2.0

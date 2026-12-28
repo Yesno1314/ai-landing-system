@@ -1,0 +1,34 @@
+# ---- 运行期数据（仓库不入库，首次启动自动建库）----
+backend/data/
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# ---- 上传 / 导出 / 备份 / 语音模型 ----
+backend/data/uploads/
+backend/data/exports/
+backend/data/backups/
+backend/data/drill/
+backend/data/esign/
+backend/data/whisper-models/
+
+# ---- Python 缓存 ----
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# ---- 日志 / 进程号 ----
+*.log
+server.pid
+
+# ---- 测试二进制样本：由 scripts/gen_fixtures.py 解码还原 ----
+backend/tests/fixtures/*.pdf
+backend/tests/fixtures/*.ofd
+backend/tests/fixtures/*.mp3
+
+# ---- 演示截图 ----
+docs/screenshots/
+
+# ---- 本地环境变量 ----
+.env
