@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>合同在线签署</title>
+<style>
+  :root{--ink:#1B2430;--muted:#6B7787;--line:#E6EBF2;--bg:#F5F7FA;--blue:#1F6FEB;--green:#12855A;--red:#C0392B}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:15px/1.7 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+  .wrap{max-width:720px;margin:0 auto;padding:28px 18px 60px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px 24px;margin-bottom:16px}
+  h1{font-size:20px;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:13px}
+  .row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px dashed var(--line);font-size:14px}
+  .row:last-child{border:0}
+  .row .k{color:var(--muted)}
+  .row .v{font-weight:600;text-align:right;max-width:60%}
+  label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
+  input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:8px;font-size:15px;outline:none}
+  input:focus{border-color:var(--blue)}
+  .btn{display:inline-block;width:100%;padding:13px;border:0;border-radius:9px;background:var(--blue);color:#fff;
+    font-size:16px;cursor:pointer;margin-top:18px}
+  .btn.ghost{background:#fff;color:var(--muted);border:1px solid var(--line);margin-top:10px}
+  .btn:disabled{opacity:.55;cursor:not-allowed}
+  .note{font-size:12px;color:var(--muted);margin-top:12px;line-height:1.6}
+  .badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:12px;background:#EEF3FB;color:var(--blue)}
+  .badge.ok{background:#E8F5EE;color:var(--green)}
+  .badge.no{background:#FCEDEB;color:var(--red)}
+  .msg{margin-top:12px;font-size:14px;padding:10px 12px;border-radius:8px;display:none}
+  .msg.err{display:block;background:#FCEDEB;color:var(--red)}
+  .msg.ok{display:block;background:#E8F5EE;color:var(--green)}
+  .chk{display:flex;gap:9px;align-items:flex-start;margin-top:14px;font-size:13px;color:#3D4856}
+  .chk input{width:18px;height:18px;margin-top:2px;flex:0 0 auto}
+  .center{text-align:center;padding:40px 10px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="card center">正在打开签署页面…</div></div>
+<script>
+const T = new URLSearchParams(location.search).get('t') || '';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = v => Number(v || 0).toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+async function j(method, url, body) {
+  const r = await fetch(url, {method, headers: {'Content-Type': 'application/json'},
+    body: body ? JSON.stringify(body) : undefined});
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.detail || ('请求失败 ' + r.status));
+  return d;
+}
+function shell(html) { $('#app').innerHTML = html; }
+
+async function boot() {
+  if (!T) return shell('<div class="card center">链接缺少签署参数，请用服务方发来的完整链接打开。</div>');
+  let d;
+  try { d = await j('GET', '/api/esign/public/' + encodeURIComponent(T)); }
+  catch (e) { return shell(`<div class="card center">${esc(e.message)}</div>`); }
+  const s = d.sign, c = d.contract, cu = d.customer;
+  const done = s.status === '已签';
+  const dead = s.status === '已拒签' || s.status === '已作废' || s.expired;
+  shell(`
+    <div class="card">
+      <h1>服务合同在线签署</h1>
+      <div class="sub">${esc(cu.name)}　·　合同 v${esc(c.version)}　<span class="badge ${done ? 'ok' : (dead ? 'no' : '')}">${esc(s.expired && s.status === '待签' ? '已过期' : s.status)}</span></div>
+    </div>
+    <div class="card">
+      <div class="row"><span class="k">服务方</span><span class="v">${esc(d.provider.split('（')[0])} · 财税服务</span></div>
+      <div class="row"><span class="k">客户名称</span><span class="v">${esc(cu.name)}</span></div>
+      <div class="row"><span class="k">统一社会信用代码</span><span class="v">${esc(cu.tax_no || '-')}</span></div>
+      <div class="row"><span class="k">服务期间</span><span class="v">${esc(c.start_date)} ~ ${esc(c.end_date)}</span></div>
+      ${c.ledger && c.ledger.id ? `<div class="row"><span class="k">适用账套</span><span class="v">${esc(c.ledger.name)}</span></div>` : ''}
+      <div class="row"><span class="k">年服务费</span><span class="v">¥ ${money(c.amount)}</span></div>
+      <div class="row"><span class="k">服务内容</span><span class="v">代理记账、纳税申报、财务报表、票据整理、经营分析报告</span></div>
+      <div class="row"><span class="k">登记签署人</span><span class="v">${esc(s.signer_name || '未指定')}</span></div>
+      <div class="row"><span class="k">链接有效期至</span><span class="v">${esc(s.expires_at || '-')}</span></div>
+    </div>
+    ${done ? `<div class="card">
+      <div class="msg ok" style="display:block">已于 ${esc(s.signed_at)} 由 ${esc(s.signer_name)} 完成签署。</div>
+      <div class="note">本页可截图留存。需要正式带证书的电子合同，请联系服务方另行出具。</div></div>`
+    : dead ? `<div class="card">
+      <div class="msg err" style="display:block">该链接${s.status === '已拒签' ? '已被拒签' : (s.expired ? '已过期' : '已作废')}${s.reason ? '：' + esc(s.reason) : ''}。</div>
+      <div class="note">如需重新签署，请联系服务方重新发起。</div></div>`
+    : (s.provider && s.provider !== 'none') ? `<div class="card">
+      <div class="row"><span class="k">签署通道</span><span class="v">第三方 CA（${esc(s.provider)}）</span></div>
+      <div class="row"><span class="k">厂商任务号</span><span class="v" style="word-break:break-all">${esc(s.provider_task_id || '')}</span></div>
+      <div class="msg ok" style="display:block">该合同由第三方 CA 出具带证书的电子合同，请在厂商页面完成实名与签署。</div>
+      <a class="btn" href="${esc(s.sign_url)}" target="_blank" rel="noopener"
+         style="display:block;text-align:center;text-decoration:none">前往第三方签署</a>
+      <div class="note">签完状态会自动回写；若长时间没变化，可让服务方在系统里点「拉取状态」。</div></div>`
+    : `<div class="card">
+      <label>签署人姓名</label>
+      <input id="nm" value="${esc(s.signer_name || '')}" placeholder="请输入本人姓名">
+      ${s.signer_phone_masked ? `<label>手机号后四位（用于核对身份）</label>
+      <input id="pt" maxlength="4" inputmode="numeric" placeholder="${esc(s.signer_phone_masked)}">` : ''}
+      <div class="chk"><input type="checkbox" id="ag">
+        <span>我已阅读并同意上述服务期间、费用与服务内容，确认以本人身份在线签署。签署会记录时间、IP 与设备信息，作为电子签名成立与可追溯的依据。</span></div>
+      <button class="btn" id="ok">确认签署</button>
+      <button class="btn ghost" id="no">我不同意，拒绝签署</button>
+      <div class="msg" id="m"></div>
+      <div class="note">依据《电子签名法》，本签署记录包含签署人身份核对、签署内容固定与过程留痕，可作为双方约定的服务合同凭证。</div></div>`}
+  `);
+  if (done || dead) return;
+  const show = (text, cls) => { const m = $('#m'); m.className = 'msg ' + cls; m.textContent = text; };
+  $('#ok').onclick = async () => {
+    const nm = $('#nm').value.trim();
+    if (!nm) return show('请填写签署人姓名', 'err');
+    if (!$('#ag').checked) return show('请先勾选同意', 'err');
+    $('#ok').disabled = true;
+    try {
+      const r = await j('POST', '/api/esign/public/' + encodeURIComponent(T) + '/sign',
+        {name: nm, phone_tail: ($('#pt') || {}).value || '', agree: true});
+      show(`签署成功（${r.signed_at}）。本页可截图留存。`, 'ok');
+      setTimeout(boot, 1200);
+    } catch (e) { $('#ok').disabled = false; show(e.message, 'err'); }
+  };
+  $('#no').onclick = async () => {
+    const reason = prompt('请简单说明拒签原因（可留空）', '');
+    if (reason === null) return;
+    try { await j('POST', '/api/esign/public/' + encodeURIComponent(T) + '/reject', {reason}); boot(); }
+    catch (e) { show(e.message, 'err'); }
+  };
+}
+boot();
+</script>
+</body>
+</html>
