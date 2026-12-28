@@ -1,0 +1,10 @@
+{
+  "name": "AI 落地系统（财税服务企业版）",
+  "short_name": "AI落地系统",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F5F7FA",
+  "theme_color": "#1F4E79",
+  "lang": "zh-CN",
+  "description": "客户档案 / 经营分析 / 销售线索 / 新媒体 / 客户消息 / 知识库 / 客户门户"
+}
